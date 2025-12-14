@@ -1,0 +1,45 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:13
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  webserver:
+    image: apache/airflow:2.7.2
+    depends_on:
+      - postgres
+    environment:
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: "xgXEwY70DYPFR3HA2R-QMsP4MUyp3B396Ejit3MMGeQ="
+      AIRFLOW__WEBSERVER__SECRET_KEY: "pADAbPsIB2PXZWCLMTxga8l2xvaB9IwEbXgrTnzXG0A"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    volumes:
+      - ./dags:/opt/airflow/dags
+    ports:
+      - "8080:8080"
+    command: webserver
+    restart: always
+
+  scheduler:
+    image: apache/airflow:2.7.2
+    depends_on:
+      - webserver
+      - postgres
+    environment:
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__FERNET_KEY: "xgXEwY70DYPFR3HA2R-QMsP4MUyp3B396Ejit3MMGeQ="
+      AIRFLOW__WEBSERVER__SECRET_KEY: "pADAbPsIB2PXZWCLMTxga8l2xvaB9IwEbXgrTnzXG0A"
+    volumes:
+      - ./dags:/opt/airflow/dags
+    command: scheduler
+    restart: always
+
+volumes:
+  postgres_data:
